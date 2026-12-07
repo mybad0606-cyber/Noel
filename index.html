@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nguyễn Ngọc Mai</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #060913;
+      font-family: "Segoe UI", Arial, sans-serif;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <audio id="bg-music" src="noel.mp3" loop preload="auto" playsinline></audio>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    const FULL_NAME = "Nguyễn Ngọc Mai";
+    const BG_IMAGE_SRC = "NM.jfif";
+
+    const bgImage = new Image();
+    let bgLoaded = false;
+    let bgRect = { x: 0, y: 0, w: 0, h: 0 };
+
+    function computeBgRect() {
+      if (!bgLoaded) return;
+      const imgRatio = bgImage.width / bgImage.height;
+      const viewRatio = width / height;
+      let drawW = width;
+      let drawH = height;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (viewRatio > imgRatio) {
+        drawH = width / imgRatio;
+        offsetY = (height - drawH) * 0.5;
+      } else {
+        drawW = height * imgRatio;
+        offsetX = (width - drawW) * 0.5;
+      }
+      bgRect = { x: offsetX, y: offsetY, w: drawW, h: drawH };
+    }
+
+    bgImage.onload = () => {
+      bgLoaded = true;
+      computeBgRect();
+    };
+    bgImage.src = BG_IMAGE_SRC;
+
+    function buildTreeLines(name) {
+      const clean = name.trim();
+      const lines = [];
+      let current = "";
+      for (const ch of clean) {
+        current += ch;
+        if (ch !== " ") {
+          lines.push(current);
+        }
+      }
+      return lines;
+    }
+
+    const LINES = buildTreeLines(FULL_NAME);
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let isMobile = false;
+
+    function getLayout() {
+      const mobile = width < 600;
+      const topY = height * (mobile ? 0.18 : 0.22);
+      const treeH = Math.min(height * (mobile ? 0.56 : 0.52), mobile ? 430 : 450);
+      const maxSpread = mobile ? Math.min(width * 0.42, 165) : Math.min(width * 0.36, 260);
+      return { mobile, topY, treeH, maxSpread };
+    }
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      isMobile = width < 600;
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.5);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      computeBgRect();
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+
+    const COLORS = ["#5cffb8", "#7cf4ff", "#ffd670", "#ff8fab", "#ffffff"];
+
+    const spiralCount = 190;
+    const spiralSeeds = Array.from({ length: spiralCount }, (_, i) => ({
+      t: i / spiralCount,
+      phase: (i / spiralCount) * Math.PI * 14,
+      jitter: (Math.random() - 0.5) * 11,
+      r: 1.1 + Math.random() * 1.9,
+      color: COLORS[i % COLORS.length],
+      twinkle: Math.random() * Math.PI * 2
+    }));
+
+    const snowCount = 50;
+    const snowList = Array.from({ length: snowCount }, () => ({
+      x: Math.random() * 1080,
+      y: Math.random() * 1920,
+      r: 0.9 + Math.random() * 1.8,
+      vy: 0.65 + Math.random() * 1.05,
+      drift: Math.random() * Math.PI * 2,
+      a: 0.3 + Math.random() * 0.5
+    }));
+
+    function drawBackground() {
+      if (bgLoaded) {
+        ctx.drawImage(bgImage, bgRect.x, bgRect.y, bgRect.w, bgRect.h);
+      } else {
+        ctx.fillStyle = "#060913";
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      ctx.fillStyle = "rgba(6, 10, 20, 0.25)";
+      ctx.fillRect(0, 0, width, height);
+
+      const cx = width * 0.5;
+      const cy = height * 0.48;
+      const outerR = Math.max(width, height) * 0.72;
+      const grad = ctx.createRadialGradient(cx, cy, outerR * 0.15, cx, cy, outerR);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(1, "rgba(4, 7, 16, 0.58)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    function drawTrunk(cx, baseY, treeH, mobile) {
+      const trunkW = mobile ? Math.max(20, Math.min(30, treeH * 0.065)) : Math.max(22, Math.min(38, treeH * 0.075));
+      const trunkH = mobile ? Math.max(28, Math.min(46, treeH * 0.11)) : Math.max(34, Math.min(62, treeH * 0.13));
+
+      ctx.save();
+      const wood = ctx.createLinearGradient(cx - trunkW * 0.5, baseY, cx + trunkW * 0.5, baseY);
+      wood.addColorStop(0, "#3d1e0e");
+      wood.addColorStop(0.5, "#69371b");
+      wood.addColorStop(1, "#33180a");
+
+      ctx.fillStyle = wood;
+      ctx.beginPath();
+      ctx.roundRect(cx - trunkW * 0.5, baseY, trunkW, trunkH, 5);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSpiralTree(time, layout) {
+      const cx = width * 0.5;
+      const { topY, treeH, maxSpread, mobile } = layout;
+      const rotSpeed = time * 0.0022;
+
+      drawTrunk(cx, topY + treeH - 4, treeH, mobile);
+
+      ctx.globalCompositeOperation = "lighter";
+
+      for (let i = 0; i < spiralCount; i++) {
+        const s = spiralSeeds[i];
+        const y = topY + s.t * treeH;
+        const spread = s.t * maxSpread;
+        const angle = s.phase + rotSpeed;
+        const x = cx + Math.sin(angle) * spread + Math.cos(angle * 2) * (s.jitter * s.t);
+        const depth = (Math.cos(angle) + 1) * 0.5;
+
+        const pulse = 0.55 + 0.45 * Math.sin(time * 0.005 + s.twinkle);
+        const alpha = (0.22 + depth * 0.65) * pulse;
+        const radius = s.r * (0.65 + depth * 0.65) * (mobile ? 0.9 : 1);
+
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+    }
+
+    function drawSnow(dt, time) {
+      ctx.fillStyle = "#eef7ff";
+      for (let i = 0; i < snowCount; i++) {
+        const p = snowList[i];
+        p.y += p.vy * dt;
+        p.x += Math.sin(time * 0.0012 + p.drift) * 0.35 * dt;
+
+        if (p.y > height + 10) {
+          p.y = -10;
+          p.x = Math.random() * width;
+        }
+        if (p.x < -10) p.x = width + 10;
+        if (p.x > width + 10) p.x = -10;
+
+        ctx.globalAlpha = p.a;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawTopHeart(cx, cy, size, time) {
+      const beat = 1 + 0.09 * Math.sin(time * 0.0055);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(beat, beat);
+
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, size * 1.15);
+      glow.addColorStop(0, "rgba(255, 125, 185, 0.55)");
+      glow.addColorStop(1, "rgba(255, 125, 185, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `${Math.round(size)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.fillText("💗", 0, 2);
+      ctx.restore();
+    }
+
+    function drawNameLines(time, layout) {
+      const cx = width * 0.5;
+      const { topY, treeH, mobile } = layout;
+      const stepY = treeH / Math.max(LINES.length, 1);
+      const maxFont = mobile ? 24 : 34;
+      const minFont = mobile ? 14 : 18;
+      const fontSize = Math.max(minFont, Math.min(maxFont, stepY * 0.72));
+
+      drawTopHeart(cx, topY - fontSize * 1.15, fontSize * 1.4, time);
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `700 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+
+      for (let i = 0; i < LINES.length; i++) {
+        const y = Math.round(topY + (i + 0.45) * stepY);
+        const pulse = 0.85 + 0.15 * Math.sin(time * 0.004 + i * 0.6);
+
+        ctx.shadowBlur = mobile ? 10 : 14;
+        ctx.shadowColor = "rgba(92, 255, 176, 0.78)";
+        ctx.fillStyle = `rgba(235, 255, 245, ${pulse})`;
+        ctx.fillText(LINES[i], cx, y);
+      }
+
+      ctx.restore();
+    }
+
+    const bgMusic = document.getElementById("bg-music");
+    let musicStarted = false;
+
+    async function triggerMusic() {
+      if (musicStarted) return;
+      try {
+        await bgMusic.play();
+        musicStarted = true;
+      } catch (err) {}
+    }
+
+    window.addEventListener("DOMContentLoaded", triggerMusic);
+    ["pointerdown", "click", "keydown", "touchstart"].forEach((ev) => {
+      window.addEventListener(ev, triggerMusic, { passive: true });
+    });
+
+    let lastTime = performance.now();
+
+    function frame(now) {
+      const dt = Math.min((now - lastTime) / 16.6667, 2.5);
+      lastTime = now;
+      const layout = getLayout();
+
+      drawBackground();
+      drawSnow(dt, now);
+      drawSpiralTree(now, layout);
+      drawNameLines(now, layout);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
