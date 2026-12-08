@@ -1,13 +1,14 @@
 <!DOCTYPE html>
+<!-- Yêu Mai bel :3 -->
+<!-- Yêu Mai rất nhiều <3 -->
 <html>
-<!-- Yêu Mai rất nhiều :3 -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Nguyễn Ngọc Mai</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap" rel="stylesheet">
   <style>
     * {
       margin: 0;
@@ -20,7 +21,7 @@
       height: 100dvh;
       overflow: hidden;
       background: #050811;
-      font-family: "Cormorant Garamond", Georgia, serif;
+      font-family: "Baloo 2", sans-serif;
       touch-action: manipulation;
     }
 
@@ -39,7 +40,7 @@
     const canvas = document.getElementById("scene");
     const ctx = canvas.getContext("2d", { alpha: false });
 
-    const FULL_NAME = "Nguyễn Ngọc Mai";
+    const FULL_NAME = "NGUYỄN NGỌC MAI";
     const BG_IMAGE_SRC = "NM.jfif";
 
     const bgImage = new Image();
@@ -72,7 +73,7 @@
     bgImage.src = BG_IMAGE_SRC;
 
     function buildTreeLines(name) {
-      const clean = name.trim();
+      const clean = name.trim().toUpperCase();
       const lines = [];
       let current = "";
       for (const ch of clean) {
@@ -185,7 +186,7 @@
           life: 1,
           decay: 0.018 + Math.random() * 0.014,
           r: 1.6 + Math.random() * 2.2,
-          color: i % 2 === 0 ? "#5cffb8" : "#7cf4ff"
+          color: i % 2 === 0 ? "#ff8fab" : "#ffd6e7"
         });
       }
     }
@@ -230,8 +231,8 @@
 
       const auraPulse = 0.15 + 0.04 * Math.sin(time * 0.0025);
       const treeAura = ctx.createRadialGradient(cx, height * 0.48, 10, cx, height * 0.48, Math.min(width, height) * 0.48);
-      treeAura.addColorStop(0, `rgba(92, 255, 184, ${auraPulse * 0.75})`);
-      treeAura.addColorStop(0.5, `rgba(124, 244, 255, ${auraPulse * 0.45})`);
+      treeAura.addColorStop(0, `rgba(255, 143, 171, ${auraPulse * 0.65})`);
+      treeAura.addColorStop(0.5, `rgba(92, 255, 184, ${auraPulse * 0.55})`);
       treeAura.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = treeAura;
       ctx.fillRect(0, 0, width, height);
@@ -243,8 +244,8 @@
 
       ctx.save();
       const groundGlow = ctx.createRadialGradient(cx, baseY + trunkH, 2, cx, baseY + trunkH, trunkW * 2.5);
-      groundGlow.addColorStop(0, "rgba(92, 255, 184, 0.22)");
-      groundGlow.addColorStop(1, "rgba(92, 255, 184, 0)");
+      groundGlow.addColorStop(0, "rgba(255, 143, 171, 0.2)");
+      groundGlow.addColorStop(1, "rgba(255, 143, 171, 0)");
       ctx.fillStyle = groundGlow;
       ctx.beginPath();
       ctx.ellipse(cx, baseY + trunkH, trunkW * 2.5, trunkH * 0.36, 0, 0, Math.PI * 2);
@@ -279,7 +280,7 @@
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = strand === 0 ? "rgba(92, 255, 184, 0.2)" : "rgba(255, 214, 112, 0.15)";
+        ctx.strokeStyle = strand === 0 ? "rgba(255, 143, 171, 0.2)" : "rgba(92, 255, 184, 0.15)";
         ctx.lineWidth = strand === 0 ? 2.2 : 1.5;
         ctx.stroke();
       }
@@ -373,8 +374,8 @@
         const ty = st.y - (st.vy / mag) * st.len;
 
         const grad = ctx.createLinearGradient(st.x, st.y, tx, ty);
-        grad.addColorStop(0, `rgba(225, 255, 240, ${st.life * 0.9})`);
-        grad.addColorStop(1, "rgba(92, 255, 184, 0)");
+        grad.addColorStop(0, `rgba(255, 224, 236, ${st.life * 0.9})`);
+        grad.addColorStop(1, "rgba(255, 143, 171, 0)");
 
         ctx.strokeStyle = grad;
         ctx.lineWidth = 2;
@@ -393,7 +394,7 @@
           continue;
         }
         ctx.globalAlpha = rg.alpha;
-        ctx.strokeStyle = "#5cffb8";
+        ctx.strokeStyle = "#ff8fab";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
@@ -447,35 +448,35 @@
       const cx = width * 0.5;
       const { topY, treeH, mobile } = layout;
       const stepY = treeH / Math.max(LINES.length, 1);
-      const maxFont = mobile ? 25 : 35;
-      const minFont = mobile ? 15 : 19;
-      const fontSize = Math.max(minFont, Math.min(maxFont, stepY * 0.76));
+      const maxFont = mobile ? 23 : 32;
+      const minFont = mobile ? 14 : 18;
+      const fontSize = Math.max(minFont, Math.min(maxFont, stepY * 0.72));
 
-      drawTopHeart(cx, topY - fontSize * 1.15, fontSize * 1.45, time);
+      drawTopHeart(cx, topY - fontSize * 1.2, fontSize * 1.45, time);
 
       const sweepProgress = ((time * 0.00035) % 1.8) - 0.4;
 
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = `700 ${fontSize}px "Cinzel", "Cormorant Garamond", Georgia, serif`;
+      ctx.font = `800 ${fontSize}px "Baloo 2", sans-serif`;
 
       for (let i = 0; i < LINES.length; i++) {
         const y = Math.round(topY + (i + 0.45) * stepY);
         const lineGrad = ctx.createLinearGradient(cx - 110, y, cx + 110, y);
-        lineGrad.addColorStop(0, "#38e58d");
-        lineGrad.addColorStop(0.5, "#caffdf");
-        lineGrad.addColorStop(1, "#5cffb8");
+        lineGrad.addColorStop(0, "#ff7597");
+        lineGrad.addColorStop(0.5, "#ffe3ec");
+        lineGrad.addColorStop(1, "#ff9ebb");
 
         ctx.shadowBlur = mobile ? 11 : 15;
-        ctx.shadowColor = "rgba(92, 255, 184, 0.85)";
+        ctx.shadowColor = "rgba(255, 143, 171, 0.85)";
         ctx.fillStyle = lineGrad;
         ctx.fillText(LINES[i], cx, y);
 
         const highlightX = cx + sweepProgress * 150;
         const sheenGrad = ctx.createLinearGradient(highlightX - 28, y, highlightX + 28, y);
         sheenGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
-        sheenGrad.addColorStop(0.5, "rgba(225, 255, 240, 0.88)");
+        sheenGrad.addColorStop(0.5, "rgba(255, 240, 246, 0.9)");
         sheenGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
 
         ctx.shadowBlur = 0;
