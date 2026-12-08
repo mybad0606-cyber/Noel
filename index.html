@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html>
+<!-- Yêu Mai rất nhiều :3 -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Nguyễn Ngọc Mai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
   <style>
     * {
       margin: 0;
@@ -15,8 +19,8 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      background: #060913;
-      font-family: "Segoe UI", Arial, sans-serif;
+      background: #050811;
+      font-family: "Cormorant Garamond", Georgia, serif;
       touch-action: manipulation;
     }
 
@@ -29,7 +33,6 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
-
   <audio id="bg-music" src="noel.mp3" loop preload="auto" playsinline></audio>
 
   <script>
@@ -86,21 +89,20 @@
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let isMobile = false;
 
     function getLayout() {
       const mobile = width < 600;
-      const topY = height * (mobile ? 0.18 : 0.22);
-      const treeH = Math.min(height * (mobile ? 0.56 : 0.52), mobile ? 430 : 450);
-      const maxSpread = mobile ? Math.min(width * 0.42, 165) : Math.min(width * 0.36, 260);
+      const topY = height * (mobile ? 0.19 : 0.22);
+      const treeH = Math.min(height * (mobile ? 0.55 : 0.52), mobile ? 430 : 460);
+      const maxSpread = mobile ? Math.min(width * 0.43, 170) : Math.min(width * 0.36, 265);
       return { mobile, topY, treeH, maxSpread };
     }
 
     function resize() {
       width = window.innerWidth;
       height = window.innerHeight;
-      isMobile = width < 600;
-      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.5);
+      const mobile = width < 600;
+      dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.75);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -110,58 +112,148 @@
     window.addEventListener("resize", resize);
     resize();
 
-    const COLORS = ["#5cffb8", "#7cf4ff", "#ffd670", "#ff8fab", "#ffffff"];
+    const PALETTE = [
+      { core: "#ffffff", glow: "rgba(92, 255, 184, 0.85)" },
+      { core: "#fff7d6", glow: "rgba(255, 209, 102, 0.9)" },
+      { core: "#e8fbff", glow: "rgba(114, 239, 221, 0.85)" },
+      { core: "#ffe5ec", glow: "rgba(255, 143, 171, 0.85)" }
+    ];
 
-    const spiralCount = 190;
-    const spiralSeeds = Array.from({ length: spiralCount }, (_, i) => ({
-      t: i / spiralCount,
-      phase: (i / spiralCount) * Math.PI * 14,
-      jitter: (Math.random() - 0.5) * 11,
-      r: 1.1 + Math.random() * 1.9,
-      color: COLORS[i % COLORS.length],
-      twinkle: Math.random() * Math.PI * 2
-    }));
+    const spiralCount = 220;
+    const spiralSeeds = Array.from({ length: spiralCount }, (_, i) => {
+      const t = i / spiralCount;
+      return {
+        t,
+        phase: t * Math.PI * 12,
+        jitter: (Math.random() - 0.5) * 14,
+        r: 1.2 + Math.random() * 2.1,
+        style: PALETTE[i % PALETTE.length],
+        twinkle: Math.random() * Math.PI * 2,
+        speed: 0.0042 + Math.random() * 0.003,
+        isStar: i % 11 === 0
+      };
+    });
 
-    const snowCount = 50;
+    const snowCount = 55;
     const snowList = Array.from({ length: snowCount }, () => ({
       x: Math.random() * 1080,
       y: Math.random() * 1920,
-      r: 0.9 + Math.random() * 1.8,
-      vy: 0.65 + Math.random() * 1.05,
+      r: 0.9 + Math.random() * 2.1,
+      vy: 0.55 + Math.random() * 0.95,
       drift: Math.random() * Math.PI * 2,
-      a: 0.3 + Math.random() * 0.5
+      a: 0.25 + Math.random() * 0.55
     }));
 
-    function drawBackground() {
+    const touchSparks = [];
+    const touchRings = [];
+    const shootingStars = [];
+    let nextStarAt = 1600;
+
+    function spawnShootingStar() {
+      const startX = Math.random() * width * 0.85 + width * 0.05;
+      const startY = Math.random() * height * 0.35 + 20;
+      const angle = Math.PI * 0.2 + (Math.random() - 0.5) * 0.16;
+      const speed = 7.5 + Math.random() * 4.5;
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        len: 55 + Math.random() * 45,
+        life: 1,
+        decay: 0.018 + Math.random() * 0.01
+      });
+    }
+
+    function spawnTouchEffects(x, y) {
+      touchRings.push({
+        x,
+        y,
+        r: 6,
+        maxR: 54,
+        alpha: 0.85
+      });
+
+      for (let i = 0; i < 18; i++) {
+        const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.25;
+        const speed = 1.3 + Math.random() * 2.8;
+        touchSparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.6,
+          life: 1,
+          decay: 0.018 + Math.random() * 0.014,
+          r: 1.6 + Math.random() * 2.2,
+          color: i % 2 === 0 ? "#5cffb8" : "#7cf4ff"
+        });
+      }
+    }
+
+    function drawFourPointStar(x, y, radius, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const inner = radius * 0.24;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        const mid = a + Math.PI / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+        else ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+        ctx.lineTo(Math.cos(mid) * inner, Math.sin(mid) * inner);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBackground(time) {
       if (bgLoaded) {
         ctx.drawImage(bgImage, bgRect.x, bgRect.y, bgRect.w, bgRect.h);
       } else {
-        ctx.fillStyle = "#060913";
+        ctx.fillStyle = "#050811";
         ctx.fillRect(0, 0, width, height);
       }
 
-      ctx.fillStyle = "rgba(6, 10, 20, 0.25)";
+      ctx.fillStyle = "rgba(5, 8, 18, 0.3)";
       ctx.fillRect(0, 0, width, height);
 
       const cx = width * 0.5;
-      const cy = height * 0.48;
+      const cy = height * 0.46;
       const outerR = Math.max(width, height) * 0.72;
-      const grad = ctx.createRadialGradient(cx, cy, outerR * 0.15, cx, cy, outerR);
-      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
-      grad.addColorStop(1, "rgba(4, 7, 16, 0.58)");
+      const grad = ctx.createRadialGradient(cx, cy, outerR * 0.12, cx, cy, outerR);
+      grad.addColorStop(0, "rgba(18, 32, 48, 0.08)");
+      grad.addColorStop(1, "rgba(3, 6, 14, 0.66)");
       ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      const auraPulse = 0.15 + 0.04 * Math.sin(time * 0.0025);
+      const treeAura = ctx.createRadialGradient(cx, height * 0.48, 10, cx, height * 0.48, Math.min(width, height) * 0.48);
+      treeAura.addColorStop(0, `rgba(92, 255, 184, ${auraPulse * 0.75})`);
+      treeAura.addColorStop(0.5, `rgba(124, 244, 255, ${auraPulse * 0.45})`);
+      treeAura.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = treeAura;
       ctx.fillRect(0, 0, width, height);
     }
 
     function drawTrunk(cx, baseY, treeH, mobile) {
-      const trunkW = mobile ? Math.max(20, Math.min(30, treeH * 0.065)) : Math.max(22, Math.min(38, treeH * 0.075));
-      const trunkH = mobile ? Math.max(28, Math.min(46, treeH * 0.11)) : Math.max(34, Math.min(62, treeH * 0.13));
+      const trunkW = mobile ? Math.max(18, Math.min(28, treeH * 0.062)) : Math.max(22, Math.min(36, treeH * 0.072));
+      const trunkH = mobile ? Math.max(26, Math.min(44, treeH * 0.105)) : Math.max(32, Math.min(58, treeH * 0.125));
 
       ctx.save();
+      const groundGlow = ctx.createRadialGradient(cx, baseY + trunkH, 2, cx, baseY + trunkH, trunkW * 2.5);
+      groundGlow.addColorStop(0, "rgba(92, 255, 184, 0.22)");
+      groundGlow.addColorStop(1, "rgba(92, 255, 184, 0)");
+      ctx.fillStyle = groundGlow;
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY + trunkH, trunkW * 2.5, trunkH * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       const wood = ctx.createLinearGradient(cx - trunkW * 0.5, baseY, cx + trunkW * 0.5, baseY);
-      wood.addColorStop(0, "#3d1e0e");
-      wood.addColorStop(0.5, "#69371b");
-      wood.addColorStop(1, "#33180a");
+      wood.addColorStop(0, "#2e1509");
+      wood.addColorStop(0.45, "#5c2f16");
+      wood.addColorStop(1, "#261107");
 
       ctx.fillStyle = wood;
       ctx.beginPath();
@@ -170,13 +262,39 @@
       ctx.restore();
     }
 
+    function drawRibbon(cx, topY, treeH, maxSpread, rotSpeed) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const steps = 110;
+
+      for (let strand = 0; strand < 2; strand++) {
+        const offsetPhase = strand * Math.PI;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const y = topY + t * treeH;
+          const spread = t * maxSpread;
+          const angle = t * Math.PI * 10 + rotSpeed + offsetPhase;
+          const x = cx + Math.sin(angle) * spread;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = strand === 0 ? "rgba(92, 255, 184, 0.2)" : "rgba(255, 214, 112, 0.15)";
+        ctx.lineWidth = strand === 0 ? 2.2 : 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function drawSpiralTree(time, layout) {
       const cx = width * 0.5;
       const { topY, treeH, maxSpread, mobile } = layout;
-      const rotSpeed = time * 0.0022;
+      const rotSpeed = time * 0.002;
 
       drawTrunk(cx, topY + treeH - 4, treeH, mobile);
+      drawRibbon(cx, topY, treeH, maxSpread, rotSpeed);
 
+      ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
       for (let i = 0; i < spiralCount; i++) {
@@ -187,23 +305,38 @@
         const x = cx + Math.sin(angle) * spread + Math.cos(angle * 2) * (s.jitter * s.t);
         const depth = (Math.cos(angle) + 1) * 0.5;
 
-        const pulse = 0.55 + 0.45 * Math.sin(time * 0.005 + s.twinkle);
-        const alpha = (0.22 + depth * 0.65) * pulse;
-        const radius = s.r * (0.65 + depth * 0.65) * (mobile ? 0.9 : 1);
+        const pulse = 0.5 + 0.5 * Math.sin(time * s.speed + s.twinkle);
+        const alpha = (0.25 + depth * 0.72) * pulse;
+        const radius = s.r * (0.65 + depth * 0.72) * (mobile ? 0.9 : 1);
+
+        ctx.globalAlpha = Math.min(1, alpha * 0.45);
+        ctx.fillStyle = s.style.glow;
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 2.5, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.globalAlpha = Math.min(1, alpha);
-        ctx.fillStyle = s.color;
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fill();
+        if (s.isStar && depth > 0.35) {
+          drawFourPointStar(x, y, radius * 2.4, s.style.core);
+        } else {
+          ctx.fillStyle = s.style.core;
+          ctx.beginPath();
+          ctx.arc(x, y, radius * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
-    function drawSnow(dt, time) {
-      ctx.fillStyle = "#eef7ff";
+    function drawSnowAndEffects(dt, time) {
+      if (time >= nextStarAt) {
+        spawnShootingStar();
+        nextStarAt = time + 2600 + Math.random() * 2800;
+      }
+
+      ctx.save();
+      ctx.fillStyle = "#f2f9ff";
       for (let i = 0; i < snowCount; i++) {
         const p = snowList[i];
         p.y += p.vy * dt;
@@ -221,7 +354,72 @@
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
+
+      ctx.globalCompositeOperation = "lighter";
+
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const st = shootingStars[i];
+        st.x += st.vx * dt;
+        st.y += st.vy * dt;
+        st.life -= st.decay * dt;
+
+        if (st.life <= 0 || st.x < -120 || st.x > width + 120 || st.y > height + 120) {
+          shootingStars.splice(i, 1);
+          continue;
+        }
+
+        const mag = Math.hypot(st.vx, st.vy) || 1;
+        const tx = st.x - (st.vx / mag) * st.len;
+        const ty = st.y - (st.vy / mag) * st.len;
+
+        const grad = ctx.createLinearGradient(st.x, st.y, tx, ty);
+        grad.addColorStop(0, `rgba(225, 255, 240, ${st.life * 0.9})`);
+        grad.addColorStop(1, "rgba(92, 255, 184, 0)");
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      }
+
+      for (let i = touchRings.length - 1; i >= 0; i--) {
+        const rg = touchRings[i];
+        rg.r += 1.6 * dt;
+        rg.alpha -= 0.028 * dt;
+        if (rg.alpha <= 0 || rg.r >= rg.maxR) {
+          touchRings.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = rg.alpha;
+        ctx.strokeStyle = "#5cffb8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (let i = touchSparks.length - 1; i >= 0; i--) {
+        const sp = touchSparks[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 0.03 * dt;
+        sp.life -= sp.decay * dt;
+
+        if (sp.life <= 0) {
+          touchSparks.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = sp.life;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
     }
 
     function drawTopHeart(cx, cy, size, time) {
@@ -230,12 +428,12 @@
       ctx.translate(cx, cy);
       ctx.scale(beat, beat);
 
-      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, size * 1.15);
-      glow.addColorStop(0, "rgba(255, 125, 185, 0.55)");
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, size * 1.2);
+      glow.addColorStop(0, "rgba(255, 125, 185, 0.58)");
       glow.addColorStop(1, "rgba(255, 125, 185, 0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, size * 1.15, 0, Math.PI * 2);
+      ctx.arc(0, 0, size * 1.2, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.textAlign = "center";
@@ -249,24 +447,39 @@
       const cx = width * 0.5;
       const { topY, treeH, mobile } = layout;
       const stepY = treeH / Math.max(LINES.length, 1);
-      const maxFont = mobile ? 24 : 34;
-      const minFont = mobile ? 14 : 18;
-      const fontSize = Math.max(minFont, Math.min(maxFont, stepY * 0.72));
+      const maxFont = mobile ? 25 : 35;
+      const minFont = mobile ? 15 : 19;
+      const fontSize = Math.max(minFont, Math.min(maxFont, stepY * 0.76));
 
-      drawTopHeart(cx, topY - fontSize * 1.15, fontSize * 1.4, time);
+      drawTopHeart(cx, topY - fontSize * 1.15, fontSize * 1.45, time);
+
+      const sweepProgress = ((time * 0.00035) % 1.8) - 0.4;
 
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = `700 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+      ctx.font = `700 ${fontSize}px "Cinzel", "Cormorant Garamond", Georgia, serif`;
 
       for (let i = 0; i < LINES.length; i++) {
         const y = Math.round(topY + (i + 0.45) * stepY);
-        const pulse = 0.85 + 0.15 * Math.sin(time * 0.004 + i * 0.6);
+        const lineGrad = ctx.createLinearGradient(cx - 110, y, cx + 110, y);
+        lineGrad.addColorStop(0, "#38e58d");
+        lineGrad.addColorStop(0.5, "#caffdf");
+        lineGrad.addColorStop(1, "#5cffb8");
 
-        ctx.shadowBlur = mobile ? 10 : 14;
-        ctx.shadowColor = "rgba(92, 255, 176, 0.78)";
-        ctx.fillStyle = `rgba(235, 255, 245, ${pulse})`;
+        ctx.shadowBlur = mobile ? 11 : 15;
+        ctx.shadowColor = "rgba(92, 255, 184, 0.85)";
+        ctx.fillStyle = lineGrad;
+        ctx.fillText(LINES[i], cx, y);
+
+        const highlightX = cx + sweepProgress * 150;
+        const sheenGrad = ctx.createLinearGradient(highlightX - 28, y, highlightX + 28, y);
+        sheenGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
+        sheenGrad.addColorStop(0.5, "rgba(225, 255, 240, 0.88)");
+        sheenGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = sheenGrad;
         ctx.fillText(LINES[i], cx, y);
       }
 
@@ -276,7 +489,13 @@
     const bgMusic = document.getElementById("bg-music");
     let musicStarted = false;
 
-    async function triggerMusic() {
+    async function triggerMusic(e) {
+      if (e && e.clientX !== undefined) {
+        spawnTouchEffects(e.clientX, e.clientY);
+      } else if (e && e.touches && e.touches[0]) {
+        spawnTouchEffects(e.touches[0].clientX, e.touches[0].clientY);
+      }
+
       if (musicStarted) return;
       try {
         await bgMusic.play();
@@ -284,8 +503,8 @@
       } catch (err) {}
     }
 
-    window.addEventListener("DOMContentLoaded", triggerMusic);
-    ["pointerdown", "click", "keydown", "touchstart"].forEach((ev) => {
+    window.addEventListener("DOMContentLoaded", () => triggerMusic());
+    ["pointerdown", "touchstart"].forEach((ev) => {
       window.addEventListener(ev, triggerMusic, { passive: true });
     });
 
@@ -296,8 +515,8 @@
       lastTime = now;
       const layout = getLayout();
 
-      drawBackground();
-      drawSnow(dt, now);
+      drawBackground(now);
+      drawSnowAndEffects(dt, now);
       drawSpiralTree(now, layout);
       drawNameLines(now, layout);
 
